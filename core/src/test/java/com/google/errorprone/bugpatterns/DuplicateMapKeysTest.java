@@ -55,6 +55,42 @@ class A {
   }
 
   @Test
+  public void positiveCaseMapOf() {
+    compilationHelper
+        .addSourceLines(
+            "a/A.java",
+            """
+            package a;
+            import java.util.Map;
+            class A {
+              public static void test() {
+                Map<String, String> map =
+                    // BUG: Diagnostic contains: Foo
+                    Map.of("Foo", "Bar", "Ping", "Pong", "Foo", "Baz");
+              }
+            }
+            """)
+        .doTest();
+  }
+
+  @Test
+  public void negativeCaseMapOf() {
+    compilationHelper
+        .addSourceLines(
+            "a/A.java",
+            """
+            package a;
+            import java.util.Map;
+            class A {
+              public static void test() {
+                Map<String, String> map = Map.of("Foo", "Bar", "Ping", "Pong");
+              }
+            }
+            """)
+        .doTest();
+  }
+
+  @Test
   public void negativeCase() {
     compilationHelper
         .addSourceLines(
