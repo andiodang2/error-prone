@@ -40,7 +40,7 @@ import java.util.Set;
 public class DuplicateMapKeys extends BugChecker implements MethodInvocationTreeMatcher {
 
   private static final Matcher<ExpressionTree> METHOD_MATCHER =
-      MethodMatchers.staticMethod().onClass("java.util.Map").named("ofEntries");
+      MethodMatchers.staticMethod().onClass("java.util.Map").namedAnyOf("ofEntries", "of");
 
   private static final Matcher<ExpressionTree> ENTRY_MATCHER =
       MethodMatchers.staticMethod().onClass("java.util.Map").named("entry");
@@ -51,6 +51,19 @@ public class DuplicateMapKeys extends BugChecker implements MethodInvocationTree
       return Description.NO_MATCH;
     }
     Set<Object> keySet = new HashSet<>();
+    if (ASTHelpers.getSymbol(tree).getSimpleName().contentEquals("of")) {
+      for (int i = 0; i < tree.getArguments().size(); i += 2) {
+        Object key = ASTHelpers.constValue(tree.getArguments().get(i));
+        if (key != null && !keySet.add(key)) {
+          return buildDescription(tree)
+              .setMessage(
+                  String.format(
+                      "duplicate key '%s'; Map.of will throw an IllegalArgumentException", key))
+              .build();
+        }
+      }
+      return Description.NO_MATCH;
+    }
     for (ExpressionTree expr : tree.getArguments()) {
       if (!(expr instanceof MethodInvocationTree entryInvocation)) {
         continue;
